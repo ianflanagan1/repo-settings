@@ -1,6 +1,6 @@
-"""A repository's settings that its team shares, committed in its .config/ directory: one TOML
-file for each purpose, named ianf-<purpose>.toml, such as .config/ianf-tracker.toml for where its
-issues go. The prefix keeps them apart from other tools' files there.
+"""A repository's settings that its team shares, committed in it: one TOML file for each
+purpose, such as .config/ianf-tracker.toml for where its issues go. The tool that owns a file
+decides where it is, and names it by its path from the repository's root.
 
 A repository holds many copies of each file: one in each worktree, one on each branch, and the
 code host's. Each tool says which it reads, as a Source, by three choices:
@@ -10,7 +10,7 @@ code host's. Each tool says which it reads, as a Source, by three choices:
          or DEFAULT     ... or the default branch
     WORKTREE or BRANCH  the files on disk, uncommitted edits included, or what's committed
 
-    read(Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), "worktree-env", Version)
+    read(Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/ianf-worktree-env.toml", Version)
 
 Each file sets the version of the format it's written in, as version = 1, beside its settings.
 The tool that owns the file keeps a JSON Schema for each version, as
@@ -29,8 +29,8 @@ in each copy and keeping the rest of that copy as it is, its comments and uncomm
 included. A copy that's missing is created, starting as its NewFile says, and a missing table is
 created with it:
 
-    write(Target.EVERY_WORKTREE, Path.cwd(), "repo-tools", NewFile(Version.V1, SCHEMA),
-          [Assignment((), "integration", "local")])
+    write(Target.EVERY_WORKTREE, Path.cwd(), ".config/ianf-repo-tools.toml",
+          NewFile(Version.V1, SCHEMA), [Assignment((), "integration", "direct")])
 """
 
 import subprocess
@@ -48,9 +48,6 @@ import tomlkit
 import tomlkit.exceptions
 
 from repo_settings import checkouts
-
-DIRECTORY = ".config"
-PREFIX = "ianf-"
 
 
 class Source(Enum):
@@ -194,17 +191,13 @@ class Unchanged:
     path: Path
 
 
-def location(purpose: str) -> str:
-    """Where a repository keeps the settings for purpose, from its root."""
-    return f"{DIRECTORY}/{PREFIX}{purpose}.toml"
-
-
 def read[V: IntEnum](
-    source: Source, repo: Path | RemoteFiles, purpose: str, versions: type[V]
+    source: Source, repo: Path | RemoteFiles, file: str, versions: type[V]
 ) -> Settings[V] | Missing | Unlocatable | Invalid:
-    """The settings for purpose in source's copy of them. repo is a directory in a clone for a
-    LOCAL source, or the repository's RemoteFiles for a REMOTE one."""
-    found = fetch(source, repo, purpose)
+    """The settings in source's copy of file, its path from the repository's root, such as
+    ".config/ianf-tracker.toml". repo is a directory in a clone for a LOCAL source, or the
+    repository's RemoteFiles for a REMOTE one."""
+    found = fetch(source, repo, file)
     if not isinstance(found, Text):
         return found
     parsed = loads(found.text, found.where, versions)
@@ -213,9 +206,8 @@ def read[V: IntEnum](
     return Settings(parsed.version, parsed.table, found.where, found.ignored)
 
 
-def fetch(source: Source, repo: Path | RemoteFiles, purpose: str) -> Text | Missing | Unlocatable:
-    """The text of source's copy of the settings for purpose, as read describes."""
-    file = location(purpose)
+def fetch(source: Source, repo: Path | RemoteFiles, file: str) -> Text | Missing | Unlocatable:
+    """The text of source's copy of file, as read describes."""
     match source:
         case Source.LOCAL_THIS_WORKTREE:
             return _in_worktree(checkouts.this_worktree(_directory(repo)), file, _directory(repo))
@@ -279,18 +271,19 @@ def parse[V: IntEnum](table: dict, where: str, versions: type[V]) -> Settings[V]
 def write[V: IntEnum](
     target: Target,
     directory: Path,
-    purpose: str,
+    file: str,
     new_file: NewFile[V],
     assignments: Sequence[Assignment],
 ) -> tuple[Written | Unchanged | Invalid | Unlocatable, ...]:
-    """Each assignment made in each of target's worktrees' copies of the settings for purpose,
-    as edit makes them, and what came of each copy; directory is a directory in a clone. One copy
+    """Each assignment made in each of target's worktrees' copies of file, its path from the
+    repository's root, as edit makes them, and what came of each copy; directory is a directory
+    in a clone. Any directory a missing copy is in is created with it. One copy
     that can't be written doesn't stop the others. Unlocatable alone when target names no
     worktree, such as outside a repository."""
     roots = _worktrees(target, directory)
     if not roots:
         return (Unlocatable(f"{directory} isn't in a worktree of a git repository.", ()),)
-    return tuple(_write_copy(root / location(purpose), new_file, assignments) for root in roots)
+    return tuple(_write_copy(root / file, new_file, assignments) for root in roots)
 
 
 def edit[V: IntEnum](
@@ -406,7 +399,7 @@ def _write_copy[V: IntEnum](
         return edited
     if edited == text:
         return Unchanged(path)
-    path.parent.mkdir(exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(edited)
     return Written(path, created=text is None)
 

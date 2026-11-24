@@ -6,7 +6,7 @@ Runs on macOS and Linux. Uses [git-default-branch](../git-default-branch) to tel
 
 ## The files
 
-Each purpose has one file, committed in the repository's `.config/` directory as `ianf-<purpose>.toml`, such as `.config/ianf-tracker.toml`. A file with one purpose is one file, whichever tools read it; `ianf-` keeps them apart from other tools' files there. Only credentials stay on each person's machine.
+Each purpose has one file, committed in the repository. The tool that owns a file decides where it is, and every tool names it by its path from the repository's root. Each tool so far keeps it in `.config/` as `ianf-<purpose>.toml`, such as `.config/ianf-tracker.toml`, where `ianf-` keeps it apart from other tools' files. A file with one purpose is one file, whichever tools read it. Only credentials stay on each person's machine.
 
 Each file sets the version of its format, `version = 1`, beside its settings, and names its JSON Schema on its first line, `#:schema <url>`, so editors with a TOML language server check it as you type. The tool that owns the file keeps a schema for each version in its `schema/` folder, as `ianf-<purpose>.v<version>.json`. A change that a file written for the old format still meets, such as a new optional setting, keeps the version; any other change makes a new version, with its own schema, and the tool reads both until every repository has moved.
 
@@ -67,7 +67,9 @@ from pathlib import Path
 import repo_settings
 from repo_settings import Invalid, Missing, Settings, Source, Unlocatable
 
-read = repo_settings.read(Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), "worktree-env", Version)
+read = repo_settings.read(
+    Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/ianf-worktree-env.toml", Version
+)
 match read:
     case Settings():
         ...  # read.version, read.table, read.where
@@ -81,7 +83,7 @@ match read:
         assert_never(read)
 ```
 
-`Version` is the tool's `IntEnum` of the versions it reads; match on `read.version` to read each one. A `LOCAL` source takes a directory in a clone; `REMOTE_DEFAULT_BRANCH` takes the repository's `RemoteFiles`, a port with `default_branch()` and `file(revision, path)` that the tool implements over its code host's API, as dora-tools does over repo-tools' forge. `fetch` gives the copy's text unparsed, for a tool that keeps its own messages or the text itself. `read_file` reads a file named outright, such as one given on the command line, and `parse` a table copied into another file, such as a product map's front matter.
+`Version` is the tool's `IntEnum` of the versions it reads; match on `read.version` to read each one. A `LOCAL` source takes a directory in a clone; `REMOTE_DEFAULT_BRANCH` takes the repository's `RemoteFiles`, a port with `default_branch()` and `file(revision, path)` that the tool implements over its git host's API, as dora-tools does over repo-tools' `GitHostApi`. `fetch` gives the copy's text unparsed, for a tool that keeps its own messages or the text itself. `read_file` reads a file named outright, such as one given on the command line, and `parse` a table copied into another file, such as a product map's front matter.
 
 To write:
 
@@ -95,7 +97,7 @@ SCHEMA = (
 for copy in repo_settings.write(
     Target.EVERY_WORKTREE,
     Path.cwd(),
-    "repo-tools",
+    ".config/ianf-repo-tools.toml",
     NewFile(Version.V1, SCHEMA),
     [Assignment((), "integration", "direct")],
 ):

@@ -10,10 +10,6 @@ class Version(IntEnum):
     V2 = 2
 
 
-def test_a_purposes_settings_are_in_the_config_directory_under_the_publishers_prefix():
-    assert repo_settings.location("tracker") == ".config/ianf-tracker.toml"
-
-
 def test_settings_are_the_table_without_its_version():
     read = repo_settings.parse({"version": 2, "site": "x"}, "here", Version)
     assert read == Settings(Version.V2, {"site": "x"}, "here", None)

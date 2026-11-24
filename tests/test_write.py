@@ -30,7 +30,7 @@ NEW = NewFile(Version.V1, SCHEMA)
 
 
 def write(target: Target, directory: Path):
-    return repo_settings.write(target, directory, "thing", NEW, RED)
+    return repo_settings.write(target, directory, FILE, NEW, RED)
 
 
 def test_this_worktree_is_the_one_a_subdirectory_is_in(repos):
@@ -40,10 +40,18 @@ def test_this_worktree_is_the_one_a_subdirectory_is_in(repos):
     assert (repo / FILE).read_text() == f'#:schema {SCHEMA}\nversion = 1\ncolour = "red"\n'
 
 
+def test_a_missing_copy_is_created_wherever_its_tool_keeps_it(repos):
+    repo = repos.repo("repo", "main")
+    file = "settings/team/thing.toml"
+    written = repo_settings.write(Target.THIS_WORKTREE, repo, file, NEW, RED)
+    assert written == (Written(repo / file, created=True),)
+    assert (repo / file).read_text() == f'#:schema {SCHEMA}\nversion = 1\ncolour = "red"\n'
+
+
 def test_what_is_written_reads_back(repos):
     repo = repos.repo("repo", "main")
     write(Target.THIS_WORKTREE, repo)
-    read = repo_settings.read(Source.LOCAL_THIS_WORKTREE, repo, "thing", Version)
+    read = repo_settings.read(Source.LOCAL_THIS_WORKTREE, repo, FILE, Version)
     assert read == Settings(Version.V1, {"colour": "red"}, str(repo / FILE), None)
 
 
