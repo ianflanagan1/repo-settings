@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import repo_settings
-from repo_settings import Missing, RemoteFiles, Settings, Source, Unlocatable
+from repo_settings import Invalid, Missing, RemoteFiles, Settings, Source, Unlocatable
 
 FILE = ".config/ianf-thing.toml"
 
@@ -200,3 +200,90 @@ def test_a_local_source_needs_a_directory_and_a_remote_one_its_host(tmp_path: Pa
         repo_settings.read(Source.LOCAL_THIS_WORKTREE, FakeHost("main", {}), FILE, Version)
     with pytest.raises(TypeError):
         repo_settings.read(Source.REMOTE_DEFAULT_BRANCH, tmp_path, FILE, Version)
+
+
+# --- A file in .config, or at the root
+
+AT_ROOT = "ianf-thing.toml"
+LOCAL = (Source.LOCAL_THIS_WORKTREE, Source.LOCAL_MAIN_WORKTREE, Source.LOCAL_DEFAULT_BRANCH)
+
+
+def test_a_file_in_config_is_read_from_the_root_when_config_has_none(repos):
+    repo = repos.repo("repo", "main")
+    repos.commit(repo, AT_ROOT, thing("red"))
+    for source in LOCAL:
+        assert colour(repo_settings.read(source, repo, FILE, Version)) == "red"
+
+
+def test_the_code_host_s_copy_is_read_from_the_root_when_config_has_none():
+    host = FakeHost("main", {("main", AT_ROOT): thing("red")})
+    assert colour(repo_settings.read(Source.REMOTE_DEFAULT_BRANCH, host, FILE, Version)) == "red"
+
+
+def test_a_file_at_the_root_says_where_it_was_read_from(repos):
+    repo = repos.repo("repo", "main")
+    repos.commit(repo, AT_ROOT, thing("red"))
+    read = repo_settings.read(Source.LOCAL_THIS_WORKTREE, repo, FILE, Version)
+    assert read == Settings(Version.V1, {"colour": "red"}, str(repo / AT_ROOT), None)
+
+
+def test_settings_in_both_config_and_the_root_are_invalid(repos):
+    repo = repos.repo("repo", "main")
+    repos.commit(repo, FILE, thing("red"))
+    repos.commit(repo, AT_ROOT, thing("red"))
+    read = repo_settings.read(Source.LOCAL_THIS_WORKTREE, repo, FILE, Version)
+    assert read == Invalid(
+        f"There are settings in both {repo / FILE} and {repo / AT_ROOT}: keep one of them.", ()
+    )
+    for source in LOCAL:
+        assert isinstance(repo_settings.read(source, repo, FILE, Version), Invalid)
+
+
+def test_settings_in_both_places_on_the_code_host_are_invalid():
+    host = FakeHost("main", {("main", FILE): thing("red"), ("main", AT_ROOT): "not toml ="})
+    read = repo_settings.fetch(Source.REMOTE_DEFAULT_BRANCH, host, FILE)
+    assert read == Invalid(
+        f"There are settings in both {FILE} on main at {host.name} and"
+        f" {AT_ROOT} on main at {host.name}: keep one of them.",
+        (),
+    )
+
+
+def test_a_file_missing_from_both_places_is_missing_from_config(repos):
+    repo = repos.repo("repo", "main")
+    read = repo_settings.read(Source.LOCAL_THIS_WORKTREE, repo, FILE, Version)
+    assert read == Missing(str(repo / FILE))
+
+
+def test_only_a_file_directly_in_config_is_also_looked_for_at_the_root(repos):
+    repo = repos.repo("repo", "main")
+    repos.commit(repo, "thing.toml", thing("red"))
+    repos.commit(repo, "team/thing.toml", thing("red"))
+    for file in ("settings/thing.toml", ".config/team/thing.toml"):
+        assert isinstance(
+            repo_settings.read(Source.LOCAL_THIS_WORKTREE, repo, file, Version), Missing
+        )
+
+
+def test_a_worktree_whose_own_copy_at_the_root_differs_is_told_it_isnt_used(repos):
+    repo = repos.repo("repo", "main")
+    repos.commit(repo, FILE, thing("red"))
+    linked = repos.worktree(repo, "repo-wt1")
+    (linked / FILE).unlink()
+    repos.write(linked, AT_ROOT, thing("blue"))
+    read = repo_settings.read(Source.LOCAL_DEFAULT_BRANCH, linked, FILE, Version)
+    assert isinstance(read, Settings)
+    assert read.ignored == linked / AT_ROOT
+
+
+def test_a_directory_s_own_copy_is_read_from_config_or_the_root(tmp_path: Path):
+    directory = tmp_path / "plain"
+    (directory / ".config").mkdir(parents=True)
+    (directory / AT_ROOT).write_text(thing("red"))
+    assert colour(repo_settings.read_directory(directory, FILE, Version)) == "red"
+    (directory / FILE).write_text(thing("blue"))
+    assert isinstance(repo_settings.read_directory(directory, FILE, Version), Invalid)
+    (directory / AT_ROOT).unlink()
+    assert colour(repo_settings.read_directory(directory, FILE, Version)) == "blue"
+    (directory / FILE).unlink()
+    assert repo_settings.read_directory(directory, FILE, Version) == Missing(str(directory / FILE))

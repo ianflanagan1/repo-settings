@@ -8,6 +8,8 @@ Runs on macOS and Linux. Uses [git-default-branch](../git-default-branch) to tel
 
 Each purpose has one file, committed in the repository. The tool that owns a file decides where it is, and every tool names it by its path from the repository's root. Each tool so far keeps it in `.config/` as `ianf-<purpose>.toml`, such as `.config/ianf-tracker.toml`, where `ianf-` keeps it apart from other tools' files. A file with one purpose is one file, whichever tools read it. Only credentials stay on each person's machine.
 
+A file directly in `.config/` can instead be at the root under the same name, as `ianf-tracker.toml`, for a repository that keeps its tools' files there as most tools expect. Every read looks in both places in the copy it reads, and a copy with the file in both is `Invalid`, so no one edits the one that isn't used. A write edits the file where it is, and creates a missing one in `.config/`. A file deeper in `.config/`, or anywhere else, is looked for only where its tool names it.
+
 Each file sets the version of its format, `version = 1`, beside its settings, and names its JSON Schema on its first line, `#:schema <url>`, so editors with a TOML language server check it as you type. The tool that owns the file keeps a schema for each version in its `schema/` folder, as `ianf-<purpose>.v<version>.json`. A change that a file written for the old format still meets, such as a new optional setting, keeps the version; any other change makes a new version, with its own schema, and the tool reads both until every repository has moved.
 
 ## Which copy
@@ -83,7 +85,7 @@ match read:
         assert_never(read)
 ```
 
-`Version` is the tool's `IntEnum` of the versions it reads; match on `read.version` to read each one. A `LOCAL` source takes a directory in a clone; `REMOTE_DEFAULT_BRANCH` takes the repository's `RemoteFiles`, a port with `default_branch()` and `file(revision, path)` that the tool implements over its git host's API, as dora-tools does over repo-tools' `GitHostApi`. `fetch` gives the copy's text unparsed, for a tool that keeps its own messages or the text itself. `read_file` reads a file named outright, such as one given on the command line, and `parse` a table copied into another file, such as a product map's front matter.
+`Version` is the tool's `IntEnum` of the versions it reads; match on `read.version` to read each one. A `LOCAL` source takes a directory in a clone; `REMOTE_DEFAULT_BRANCH` takes the repository's `RemoteFiles`, a port with `default_branch()` and `file(revision, path)` that the tool implements over its git host's API, as dora-tools does over repo-tools' `GitHostApi`. `fetch` gives the copy's text unparsed, for a tool that keeps its own messages or the text itself; it's `Invalid` only when the copy has the file in both places. `read_directory` reads a directory's own copy, in `.config/` or at its root, for a tool that reads the directory it's given, whether or not it's a worktree's root. `read_file` reads a file named outright, such as one given on the command line, at that path alone, and `parse` a table copied into another file, such as a product map's front matter.
 
 To write:
 

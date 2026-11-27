@@ -1,6 +1,8 @@
 """A repository's settings that its team shares, committed in it: one TOML file for each
 purpose, such as .config/ianf-tracker.toml for where its issues go. The tool that owns a file
-decides where it is, and names it by its path from the repository's root.
+decides where it is, and names it by its path from the repository's root. A file directly in
+.config, such as .config/ianf-tracker.toml, can instead be at the root as ianf-tracker.toml, where
+most tools keep theirs, but not in both; a missing one is created in .config.
 
 A repository holds many copies of each file: one in each worktree, one on each branch, and the
 code host's. Each tool says which it reads, as a Source, by three choices:
@@ -206,23 +208,53 @@ def read[V: IntEnum](
     return Settings(parsed.version, parsed.table, found.where, found.ignored)
 
 
-def fetch(source: Source, repo: Path | RemoteFiles, file: str) -> Text | Missing | Unlocatable:
-    """The text of source's copy of file, as read describes."""
-    match source:
-        case Source.LOCAL_THIS_WORKTREE:
-            return _in_worktree(checkouts.this_worktree(_directory(repo)), file, _directory(repo))
-        case Source.LOCAL_MAIN_WORKTREE:
-            return _in_worktree(checkouts.main_worktree(_directory(repo)), file, _directory(repo))
-        case Source.LOCAL_DEFAULT_BRANCH:
-            return _on_default_branch(_directory(repo), file)
-        case Source.REMOTE_DEFAULT_BRANCH:
-            return _on_host(_remote(repo), file)
-        case _:
-            assert_never(source)
+def fetch(
+    source: Source, repo: Path | RemoteFiles, file: str
+) -> Text | Missing | Unlocatable | Invalid:
+    """The text of source's copy of file, as read describes: at file or, for a file directly in
+    .config, at the root, Missing from file when it's in neither, and Invalid when it's in
+    both."""
+    texts: list[Text] = []
+    missing: list[Missing] = []
+    for path in _locations(file):
+        found = _fetch_at(source, repo, path, file)
+        match found:
+            case Text():
+                texts.append(found)
+            case Missing():
+                missing.append(found)
+            case Unlocatable():
+                return found
+            case _:
+                assert_never(found)
+    return _only(texts) if texts else missing[0]
+
+
+def read_directory[V: IntEnum](
+    directory: Path, file: str, versions: type[V]
+) -> Settings[V] | Missing | Invalid:
+    """The settings in directory's own copy of file, its path from directory, found as fetch
+    finds a copy, whether or not directory is a worktree's root."""
+    texts: list[Text] = []
+    for path in _locations(file):
+        try:
+            texts.append(Text((directory / path).read_text(), str(directory / path), None))
+        except FileNotFoundError:
+            pass
+    if not texts:
+        return Missing(str(directory / file))
+    found = _only(texts)
+    if isinstance(found, Invalid):
+        return found
+    parsed = loads(found.text, found.where, versions)
+    if isinstance(parsed, Invalid):
+        return parsed
+    return Settings(parsed.version, parsed.table, found.where, None)
 
 
 def read_file[V: IntEnum](file: Path, versions: type[V]) -> Settings[V] | Missing | Invalid:
-    """The settings in a file named outright, rather than by a Source."""
+    """The settings in a file named outright, rather than by a Source, so read at that path
+    alone."""
     try:
         text = file.read_text()
     except FileNotFoundError:
@@ -277,13 +309,14 @@ def write[V: IntEnum](
 ) -> tuple[Written | Unchanged | Invalid | Unlocatable, ...]:
     """Each assignment made in each of target's worktrees' copies of file, its path from the
     repository's root, as edit makes them, and what came of each copy; directory is a directory
-    in a clone. Any directory a missing copy is in is created with it. One copy
+    in a clone. A copy is edited where fetch would find it, and Invalid when it's in both
+    places; a missing one is created at file, along with any directory it's in. One copy
     that can't be written doesn't stop the others. Unlocatable alone when target names no
     worktree, such as outside a repository."""
     roots = _worktrees(target, directory)
     if not roots:
         return (Unlocatable(f"{directory} isn't in a worktree of a git repository.", ()),)
-    return tuple(_write_copy(root / file, new_file, assignments) for root in roots)
+    return tuple(_write_copy(_copy_in(root, file), new_file, assignments) for root in roots)
 
 
 def edit[V: IntEnum](
@@ -318,20 +351,65 @@ def notice(settings: Settings | Text) -> str | None:
     return f"Your edits to {settings.ignored} aren't used: {settings.where} is."
 
 
-def _in_worktree(root: Path | None, file: str, directory: Path) -> Text | Missing | Unlocatable:
+_CONFIG = ".config/"
+
+
+def _locations(file: str) -> tuple[str, ...]:
+    """Where a copy of file can be, from the repository's root: file, and the root too for a
+    file directly in .config."""
+    name = file.removeprefix(_CONFIG)
+    if file.startswith(_CONFIG) and "/" not in name:
+        return (file, name)
+    return (file,)
+
+
+def _only(texts: Sequence[Text]) -> Text | Invalid:
+    """The one copy found among a file's locations, given at least one: Invalid when there's
+    more than one, so neither is edited in vain."""
+    if len(texts) > 1:
+        return _in_both(texts[0].where, texts[1].where)
+    return texts[0]
+
+
+def _in_both(first: str, second: str) -> Invalid:
+    return Invalid(f"There are settings in both {first} and {second}: keep one of them.", ())
+
+
+def _fetch_at(
+    source: Source, repo: Path | RemoteFiles, path: str, file: str
+) -> Text | Missing | Unlocatable:
+    """The text of source's copy at path, one of file's locations."""
+    match source:
+        case Source.LOCAL_THIS_WORKTREE:
+            directory = _directory(repo)
+            return _in_worktree(checkouts.this_worktree(directory), path, file, directory)
+        case Source.LOCAL_MAIN_WORKTREE:
+            directory = _directory(repo)
+            return _in_worktree(checkouts.main_worktree(directory), path, file, directory)
+        case Source.LOCAL_DEFAULT_BRANCH:
+            return _on_default_branch(_directory(repo), path, file)
+        case Source.REMOTE_DEFAULT_BRANCH:
+            return _on_host(_remote(repo), path)
+        case _:
+            assert_never(source)
+
+
+def _in_worktree(
+    root: Path | None, path: str, file: str, directory: Path
+) -> Text | Missing | Unlocatable:
     if root is None:
         return Unlocatable(f"{directory} isn't in a worktree of a git repository.", ())
-    path = root / file
+    full = root / path
     try:
-        text = path.read_text()
+        text = full.read_text()
     except FileNotFoundError:
-        return Missing(str(path))
+        return Missing(str(full))
     except OSError as error:
-        return Unlocatable(f"Can't read {path}: {error.strerror}.", ())
-    return Text(text, str(path), _ignored(directory, file, text))
+        return Unlocatable(f"Can't read {full}: {error.strerror}.", ())
+    return Text(text, str(full), _ignored(directory, file, text))
 
 
-def _on_default_branch(directory: Path, file: str) -> Text | Missing | Unlocatable:
+def _on_default_branch(directory: Path, path: str, file: str) -> Text | Missing | Unlocatable:
     facts = git_default_branch.read(directory, ask_remote=False)
     if facts is None:
         return Unlocatable(f"{directory} isn't in a git repository.", ())
@@ -343,30 +421,34 @@ def _on_default_branch(directory: Path, file: str) -> Text | Missing | Unlocatab
             f"There's no local {branch} branch to read {file} from.",
             (f"{branch} is the default branch: create it, as git branch {branch} <start>.",),
         )
-    where = f"{file} on {branch}"
-    text = _git(directory, "cat-file", "-p", f"refs/heads/{branch}:{file}")
+    where = f"{path} on {branch}"
+    text = _git(directory, "cat-file", "-p", f"refs/heads/{branch}:{path}")
     if text is None:
         return Missing(where)
     return Text(text, where, _ignored(directory, file, text))
 
 
-def _on_host(remote: RemoteFiles, file: str) -> Text | Missing:
+def _on_host(remote: RemoteFiles, path: str) -> Text | Missing:
     branch = remote.default_branch()
-    where = f"{file} on {branch} at {remote.name}"
-    text = remote.file(branch, file)
+    where = f"{path} on {branch} at {remote.name}"
+    text = remote.file(branch, path)
     return Missing(where) if text is None else Text(text, where, None)
 
 
 def _ignored(directory: Path, file: str, used: str) -> Path | None:
-    """This worktree's copy of file, when it has one that differs from used."""
+    """This worktree's copy of file, at any of its locations, when it has one that differs from
+    used."""
     root = checkouts.this_worktree(directory)
     if root is None:
         return None
-    try:
-        own = (root / file).read_text()
-    except FileNotFoundError:
-        return None
-    return None if own == used else root / file
+    for path in _locations(file):
+        try:
+            own = (root / path).read_text()
+        except FileNotFoundError:
+            continue
+        if own != used:
+            return root / path
+    return None
 
 
 def _worktrees(target: Target, directory: Path) -> tuple[Path, ...] | None:
@@ -385,9 +467,20 @@ def _one(root: Path | None) -> tuple[Path, ...] | None:
     return None if root is None else (root,)
 
 
+def _copy_in(root: Path, file: str) -> Path | Invalid:
+    """Where the worktree at root keeps its copy of file: the one location it's at, file when
+    it's at none, and Invalid when it's at more than one."""
+    present = [root / path for path in _locations(file) if (root / path).exists()]
+    if len(present) > 1:
+        return _in_both(str(present[0]), str(present[1]))
+    return present[0] if present else root / file
+
+
 def _write_copy[V: IntEnum](
-    path: Path, new_file: NewFile[V], assignments: Sequence[Assignment]
+    path: Path | Invalid, new_file: NewFile[V], assignments: Sequence[Assignment]
 ) -> Written | Unchanged | Invalid | Unlocatable:
+    if isinstance(path, Invalid):
+        return path
     try:
         text = path.read_text()
     except FileNotFoundError:

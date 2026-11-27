@@ -104,3 +104,35 @@ def test_outside_a_repository_nothing_is_written(tmp_path: Path):
             Unlocatable(f"{tmp_path} isn't in a worktree of a git repository.", ()),
         )
     assert not (tmp_path / FILE).exists()
+
+
+# --- A file in .config, or at the root
+
+AT_ROOT = "ianf-thing.toml"
+
+
+def test_a_copy_at_the_root_is_edited_where_it_is(repos):
+    repo = repos.repo("repo", "main")
+    repos.write(repo, AT_ROOT, "version = 1\n")
+    assert write(Target.THIS_WORKTREE, repo) == (Written(repo / AT_ROOT, created=False),)
+    assert (repo / AT_ROOT).read_text() == 'version = 1\ncolour = "red"\n'
+    assert not (repo / FILE).exists()
+
+
+def test_a_copy_in_neither_place_is_created_in_config(repos):
+    repo = repos.repo("repo", "main")
+    assert write(Target.THIS_WORKTREE, repo) == (Written(repo / FILE, created=True),)
+    assert not (repo / AT_ROOT).exists()
+
+
+def test_a_worktree_with_copies_in_both_places_is_left_as_it_is(repos):
+    repo = repos.repo("repo", "main")
+    repos.write(repo, FILE, "version = 1\n")
+    repos.write(repo, AT_ROOT, "version = 1\n")
+    assert write(Target.THIS_WORKTREE, repo) == (
+        Invalid(
+            f"There are settings in both {repo / FILE} and {repo / AT_ROOT}: keep one of them.", ()
+        ),
+    )
+    assert (repo / FILE).read_text() == "version = 1\n"
+    assert (repo / AT_ROOT).read_text() == "version = 1\n"
