@@ -48,7 +48,7 @@ def test_text_that_isnt_toml_is_invalid():
 
 def test_a_file_named_outright_is_read_and_named_in_what_is_wrong(tmp_path: Path):
     path = tmp_path / "settings.toml"
-    path.write_text("site = 'x'\n")
+    _ = path.write_text("site = 'x'\n")
     read = repo_settings.read_file(path, Version)
     assert isinstance(read, Invalid)
     assert read.message == f"No version in {path}."
