@@ -19,7 +19,7 @@ wheels = [
 [[package]]
 name = "git-default-branch"
 version = "0.1.0"
-source = { git = "https://github.com/ianflanagan1/git-default-branch?branch=main#3db62539511374d427b225c3beed6ab34f0814ee" }
+source = { git = "https://github.com/ianflanagan1/git-default-branch?branch=main#fff0d348b36f2e7fedb761ecf96f0d6cfabf4256" }
 dependencies = [
     { name = "cli-kit" },
 ]
