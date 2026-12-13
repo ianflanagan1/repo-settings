@@ -344,7 +344,7 @@ def edit[V: IntEnum](
     return checked if isinstance(checked, Invalid) else edited
 
 
-def notice(settings: Settings | Text) -> str | None:
+def notice[V: IntEnum](settings: Settings[V] | Text) -> str | None:
     """What to tell a person whose own copy of the file isn't the one used, or None."""
     if settings.ignored is None:
         return None
