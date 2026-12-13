@@ -124,15 +124,24 @@ Depend on it from another tool with:
 
 ```toml
 [tool.uv.sources]
-repo-settings = { path = "../repo-settings", editable = true }
-git-default-branch = { path = "../git-default-branch", editable = true }
+repo-settings = { git = "https://github.com/ianflanagan1/repo-settings", branch = "main" }
 ```
 
-uv reads sources only from the project it's syncing, so a tool names git-default-branch's source too.
+uv takes git-default-branch's source from repo-settings' own `pyproject.toml`, so a tool that doesn't import git-default-branch itself needn't name it. The package ships `py.typed`, so a tool's type checker checks its calls into it.
 
 ## Setup
 
 ```sh
 cd ~/projects/cli/repo-settings
-devbox run -- task setup   # uv sync, building .venv
+devbox run -- task setup   # turns on the git pre-commit hook, builds .venv, then direnv allow
 ```
+
+## Development
+
+The tools, tasks and their settings come from python-preset-ianf-strict-2, which `pyproject.toml` takes as a dev dependency and `devbox.json` includes, both pinned to its release tag on GitHub.
+
+Before each commit the hook runs `task pre-commit`: it applies ruff's fixes and formatting, then runs ruff, basedpyright, vulture, `uv audit` and the unit tests, and adds the fixers' changes to the commit. Stage everything first (`git add -A`): the hook refuses a commit that leaves changes unstaged or files untracked. `devbox run -- task check` is CI's version: it changes nothing, fails where a fixer would change a file, and runs the integration tests too. `devbox run -- task --list` lists the rest.
+
+Tests are imported by path, so share test helpers through fixtures in `conftest.py`, not by importing it.
+
+To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/agent-worktrees`; the other tasks work without it.
