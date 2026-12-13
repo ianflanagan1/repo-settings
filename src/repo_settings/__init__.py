@@ -35,8 +35,8 @@ created with it:
           NewFile(Version.V1, SCHEMA), [Assignment((), "integration", "direct")])
 """
 
+import contextlib
 import subprocess
-import tomllib
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
@@ -46,8 +46,11 @@ from pathlib import Path
 from typing import assert_never, final
 
 import git_default_branch
+import msgspec
 import tomlkit
 import tomlkit.exceptions
+from tomlkit.container import OutOfOrderTableProxy
+from tomlkit.items import InlineTable, Table
 
 from repo_settings import checkouts
 
@@ -237,10 +240,8 @@ def read_directory[V: IntEnum](
     finds a copy, whether or not directory is a worktree's root."""
     texts: list[Text] = []
     for path in _locations(file):
-        try:
+        with contextlib.suppress(FileNotFoundError):
             texts.append(Text((directory / path).read_text(), str(directory / path), None))
-        except FileNotFoundError:
-            pass
     if not texts:
         return Missing(str(directory / file))
     found = _only(texts)
@@ -268,13 +269,15 @@ def read_file[V: IntEnum](file: Path, versions: type[V]) -> Settings[V] | Missin
 def loads[V: IntEnum](text: str, where: str, versions: type[V]) -> Settings[V] | Invalid:
     """The settings in a file's text; where names the file in what's wrong with them."""
     try:
-        table = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as error:
+        table = msgspec.toml.decode(text, type=dict[str, object])
+    except msgspec.DecodeError as error:
         return Invalid(f"{where} isn't valid TOML.", (str(error),))
     return parse(table, where, versions)
 
 
-def parse[V: IntEnum](table: dict, where: str, versions: type[V]) -> Settings[V] | Invalid:
+def parse[V: IntEnum](
+    table: Mapping[str, object], where: str, versions: type[V]
+) -> Settings[V] | Invalid:
     """The settings in a parsed table, such as a file's or one copied into another file."""
     known = {version.value: version for version in versions}
     if "version" not in table:
@@ -293,11 +296,11 @@ def parse[V: IntEnum](table: dict, where: str, versions: type[V]) -> Settings[V]
             f"{where} is version {number}, which this tool doesn't read.",
             (
                 f"It reads version{'s' if len(numbers) > 1 else ''} {names}. Upgrade the tool, or"
-                " write the file in a version it reads.",
+                + " write the file in a version it reads.",
             ),
         )
-    table = {k: v for k, v in table.items() if k != "version"}
-    return Settings(known[number], table, where, None)
+    settings = {k: v for k, v in table.items() if k != "version"}
+    return Settings(known[number], settings, where, None)
 
 
 def write[V: IntEnum](
@@ -493,7 +496,7 @@ def _write_copy[V: IntEnum](
     if edited == text:
         return Unchanged(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(edited)
+    _ = path.write_text(edited)
     return Written(path, created=text is None)
 
 
@@ -503,16 +506,25 @@ def _table(
     """The table in document that assignment's key is in, created when it's missing."""
     table = document
     for depth, name in enumerate(assignment.table):
-        if name not in table:
-            table[name] = tomlkit.table()
-        inner = table[name]
-        if not isinstance(inner, MutableMapping):
+        inner = _inner_table(table, name)
+        if inner is None:
             names = ".".join(assignment.table[: depth + 1])
             return Invalid(
                 f"{names} in {where} isn't a table, so {assignment.key} can't be set in it.", ()
             )
         table = inner
     return table
+
+
+def _inner_table(
+    table: MutableMapping[str, object], name: str
+) -> MutableMapping[str, object] | None:
+    """The table called name in table, created when it's missing, or None when name holds a
+    value that isn't a table."""
+    if name not in table:
+        table[name] = tomlkit.table()
+    inner = table[name]
+    return inner if isinstance(inner, Table | InlineTable | OutOfOrderTableProxy) else None
 
 
 def _directory(repo: Path | RemoteFiles) -> Path:
@@ -534,5 +546,6 @@ def _git(directory: Path, *args: str) -> str | None:
         capture_output=True,
         text=True,
         stdin=subprocess.DEVNULL,
+        check=False,
     )
     return result.stdout if result.returncode == 0 else None

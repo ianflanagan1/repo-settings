@@ -33,7 +33,7 @@ def every_worktree(directory: Path) -> tuple[Path, ...] | None:
     porcelain = _git(directory, "worktree", "list", "--porcelain")
     if porcelain is None:
         return None
-    roots = []
+    roots: list[Path] = []
     for entry in porcelain.split("\n\n"):
         lines = entry.splitlines()
         root = Path(lines[0].removeprefix("worktree "))
@@ -49,6 +49,7 @@ def _git(directory: Path, *args: str) -> str | None:
         capture_output=True,
         text=True,
         stdin=subprocess.DEVNULL,
+        check=False,
     )
     if result.returncode != 0:
         return None

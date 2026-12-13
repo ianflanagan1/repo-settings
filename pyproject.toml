@@ -5,6 +5,7 @@ description = "Reads and writes the settings a repository's team shares, in the 
 requires-python = ">=3.13"
 dependencies = [
     "git-default-branch",
+    "msgspec>=0.19",
     "tomlkit>=0.15.2",
 ]
 
