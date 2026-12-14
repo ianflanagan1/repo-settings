@@ -16,8 +16,11 @@ wheels = [
 
 [[package]]
 name = "cli-kit"
-version = "0.1.0"
-source = { git = "https://github.com/ianflanagan1/cli-kit?branch=main#880e8df85ca43468c5fcc05dc34d4983ccf4cc31" }
+version = "0.2.1"
+source = { git = "https://github.com/ianflanagan1/cli-kit?branch=main#b9ec1f7488288559388661562e029b58cc9b3cbc" }
+dependencies = [
+    { name = "msgspec" },
+]
 
 [[package]]
 name = "colorama"
@@ -40,7 +43,7 @@ wheels = [
 [[package]]
 name = "git-default-branch"
 version = "0.1.0"
-source = { git = "https://github.com/ianflanagan1/git-default-branch?branch=main#fff0d348b36f2e7fedb761ecf96f0d6cfabf4256" }
+source = { git = "https://github.com/ianflanagan1/git-default-branch?branch=main#3406549df5fcf3453442e785adc3e7ae0f418778" }
 dependencies = [
     { name = "cli-kit" },
 ]
