@@ -191,8 +191,8 @@ wheels = [
 
 [[package]]
 name = "python-preset-ianf-strict-2"
-version = "0.1.2"
-source = { git = "https://github.com/ianflanagan1/python-preset-ianf-strict-2?tag=v0.1.2#03980cb265bb99f972f4b21a960f94782d1bf7a8" }
+version = "0.1.6"
+source = { git = "https://github.com/ianflanagan1/python-preset-ianf-strict-2?tag=v0.1.6#f0adf1d36558fe97a0bd55cbe4607a4c3c5cd5ab" }
 dependencies = [
     { name = "basedpyright" },
     { name = "pytest" },
@@ -224,7 +224,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "python-preset-ianf-strict-2", git = "https://github.com/ianflanagan1/python-preset-ianf-strict-2?tag=v0.1.2" }]
+dev = [{ name = "python-preset-ianf-strict-2", git = "https://github.com/ianflanagan1/python-preset-ianf-strict-2?tag=v0.1.6" }]
 
 [[package]]
 name = "ruff"
