@@ -37,7 +37,7 @@ A tool picks the copy by whose decision the settings are. Where a branch may cha
 |---|---|---|
 | `ianf-tracker.toml` | [jira-tools](../jira-tools) | jira-tools and product-map, this worktree; dora-tools, the code host |
 | `ianf-product-map.toml` | [product-map](../product-map) | product-map, this worktree |
-| `ianf-stack-worktrees.toml` | [stack-worktrees](../stack-worktrees) | stack-worktrees, the default branch |
+| `stack-worktrees.toml` | [stack-worktrees](../stack-worktrees) | stack-worktrees, the default branch |
 | `ianf-repo-tools.toml` | [repo-tools](../repo-tools) | repo-list and repo-fix, each worktree, and the default branch for the trunk |
 | `ianf-dora.toml` | [dora-tools](../dora-tools) | dora-tools, the code host |
 
@@ -70,7 +70,7 @@ import repo_settings
 from repo_settings import Invalid, Missing, Settings, Source, Unlocatable
 
 read = repo_settings.read(
-    Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/ianf-stack-worktrees.toml", Version
+    Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/stack-worktrees.toml", Version
 )
 match read:
     case Settings():
