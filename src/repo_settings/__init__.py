@@ -15,7 +15,7 @@ code host's. Each tool says which it reads, as a Source, by three choices:
     read(Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/stack-worktrees.toml", Version)
 
 Each file sets the version of the format it's written in, as version = 1, beside its settings.
-The tool that owns the file keeps a JSON Schema for each version, as
+The tool that owns the file keeps a JSON Schema for each version, named after the file, as
 schema/ianf-<purpose>.v<version>.json, and the file names its schema on its first line, as
 #:schema <url>, for editors to check it against. A change that a file written for the old
 format still meets, such as a new optional setting, keeps the version; any other change makes a

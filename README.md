@@ -6,11 +6,11 @@ Runs on macOS and Linux. Uses [git-default-branch](../git-default-branch) to tel
 
 ## The files
 
-Each purpose has one file, committed in the repository. The tool that owns a file decides where it is, and every tool names it by its path from the repository's root. Each tool so far keeps it in `.config/` as `ianf-<purpose>.toml`, such as `.config/ianf-tracker.toml`, where `ianf-` keeps it apart from other tools' files. A file with one purpose is one file, whichever tools read it. Only credentials stay on each person's machine.
+Each purpose has one file, committed in the repository. The tool that owns a file decides where it is, and every tool names it by its path from the repository's root. Each tool so far keeps it in `.config/`, most as `ianf-<purpose>.toml`, such as `.config/ianf-tracker.toml`, where `ianf-` keeps it apart from other tools' files; stack-worktrees' is `.config/stack-worktrees.toml`. A file with one purpose is one file, whichever tools read it. Only credentials stay on each person's machine.
 
 A file directly in `.config/` can instead be at the root under the same name, as `ianf-tracker.toml`, for a repository that keeps its tools' files there as most tools expect. Every read looks in both places in the copy it reads, and a copy with the file in both is `Invalid`, so no one edits the one that isn't used. A write edits the file where it is, and creates a missing one in `.config/`. A file deeper in `.config/`, or anywhere else, is looked for only where its tool names it.
 
-Each file sets the version of its format, `version = 1`, beside its settings, and names its JSON Schema on its first line, `#:schema <url>`, so editors with a TOML language server check it as you type. The tool that owns the file keeps a schema for each version in its `schema/` folder, as `ianf-<purpose>.v<version>.json`. A change that a file written for the old format still meets, such as a new optional setting, keeps the version; any other change makes a new version, with its own schema, and the tool reads both until every repository has moved.
+Each file sets the version of its format, `version = 1`, beside its settings, and names its JSON Schema on its first line, `#:schema <url>`, so editors with a TOML language server check it as you type. The tool that owns the file keeps a schema for each version in its `schema/` folder, named after the file, as `ianf-<purpose>.v<version>.json`. A change that a file written for the old format still meets, such as a new optional setting, keeps the version; any other change makes a new version, with its own schema, and the tool reads both until every repository has moved.
 
 ## Which copy
 
