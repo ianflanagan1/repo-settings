@@ -12,7 +12,7 @@ code host's. Each tool says which it reads, as a Source, by three choices:
          or DEFAULT     ... or the default branch
     WORKTREE or BRANCH  the files on disk, uncommitted edits included, or what's committed
 
-    read(Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/ianf-worktree-env.toml", Version)
+    read(Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/ianf-stack-worktrees.toml", Version)
 
 Each file sets the version of the format it's written in, as version = 1, beside its settings.
 The tool that owns the file keeps a JSON Schema for each version, as

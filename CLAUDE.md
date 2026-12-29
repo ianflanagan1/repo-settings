@@ -2,7 +2,7 @@
 
 `parse`, `loads`, `notice` and `edit` are pure: test them with plain values in `tests/test_parse.py` and `tests/test_edit.py`. Reading each `Source` and writing each `Target` are the shell, covered by tests against real throwaway repositories in `tests/test_read.py` and `tests/test_write.py`, with a fake `RemoteFiles` for the code host. A new `Source` gets a case in `fetch`'s match, a new `Target` one in `_worktrees`', and each gets its own tests and a row in the README's tables.
 
-The package ships `py.typed`: worktree-env, repo-tools and the other tools import it, and their type checker needs it.
+The package ships `py.typed`: stack-worktrees, repo-tools and the other tools import it, and their type checker needs it.
 
 ## Checks
 

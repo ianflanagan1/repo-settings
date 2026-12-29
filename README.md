@@ -26,22 +26,22 @@ A repository holds many copies of each file: one in each worktree, one on each b
 |---|---|---|
 | `LOCAL_THIS_WORKTREE` | the file on disk in the worktree you're in, so a branch can change it | jira-tools, product-map, repo-list and repo-fix |
 | `LOCAL_MAIN_WORKTREE` | the file on disk in the main worktree, whichever branch it has checked out | none yet |
-| `LOCAL_DEFAULT_BRANCH` | the file committed on the local default branch, without asking the remote | worktree-env; repo-list and repo-fix, for the trunk's own mode |
+| `LOCAL_DEFAULT_BRANCH` | the file committed on the local default branch, without asking the remote | stack-worktrees; repo-list and repo-fix, for the trunk's own mode |
 | `REMOTE_DEFAULT_BRANCH` | the file committed on the code host's default branch | dora-tools |
 
 `LOCAL_THIS_BRANCH` and `REMOTE_THIS_BRANCH` aren't there, since no tool needs them yet; there's no `REMOTE_*_WORKTREE`, since a code host has no worktree.
 
-A tool picks the copy by whose decision the settings are. Where a branch may change them and try them, it reads its own worktree. Where every checkout must agree, as on the slots worktree-env hands out, it reads the default branch, which every new worktree starts from. Where they're the team's, read with no clone, as dora's are, it reads the code host.
+A tool picks the copy by whose decision the settings are. Where a branch may change them and try them, it reads its own worktree. Where every checkout must agree, as on the names stack-worktrees hands out, it reads the default branch, which every new worktree starts from. Where they're the team's, read with no clone, as dora's are, it reads the code host.
 
 | File | Owner | Read by, and from |
 |---|---|---|
 | `ianf-tracker.toml` | [jira-tools](../jira-tools) | jira-tools and product-map, this worktree; dora-tools, the code host |
 | `ianf-product-map.toml` | [product-map](../product-map) | product-map, this worktree |
-| `ianf-worktree-env.toml` | [worktree-env](../worktree-env) | worktree-env, the default branch |
+| `ianf-stack-worktrees.toml` | [stack-worktrees](../stack-worktrees) | stack-worktrees, the default branch |
 | `ianf-repo-tools.toml` | [repo-tools](../repo-tools) | repo-list and repo-fix, each worktree, and the default branch for the trunk |
 | `ianf-dora.toml` | [dora-tools](../dora-tools) | dora-tools, the code host |
 
-When the copy read isn't the one in the worktree you're in, and yours differs from it, the result says so in `ignored`, and `notice(settings)` says it for a person: `Your edits to <file> aren't used: <copy> is.` A tool prints it on stderr, as worktree-env does, so an edit that hasn't reached the copy it reads isn't silently ignored.
+When the copy read isn't the one in the worktree you're in, and yours differs from it, the result says so in `ignored`, and `notice(settings)` says it for a person: `Your edits to <file> aren't used: <copy> is.` A tool prints it on stderr, as stack-worktrees does, so an edit that hasn't reached the copy it reads isn't silently ignored.
 
 ## Writing
 
@@ -70,7 +70,7 @@ import repo_settings
 from repo_settings import Invalid, Missing, Settings, Source, Unlocatable
 
 read = repo_settings.read(
-    Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/ianf-worktree-env.toml", Version
+    Source.LOCAL_DEFAULT_BRANCH, Path.cwd(), ".config/ianf-stack-worktrees.toml", Version
 )
 match read:
     case Settings():
