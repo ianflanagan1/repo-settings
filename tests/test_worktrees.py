@@ -2,7 +2,7 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
-from repo_settings.checkouts import every_worktree, main_worktree, this_worktree
+from repo_settings.worktrees import every_worktree, main_worktree, this_worktree
 
 
 def test_this_worktree_is_the_root_of_the_one_a_subdirectory_is_in(

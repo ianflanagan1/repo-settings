@@ -52,7 +52,7 @@ import tomlkit.exceptions
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.items import InlineTable, Table
 
-from repo_settings import checkouts
+from repo_settings import worktrees
 
 
 class Source(Enum):
@@ -385,10 +385,10 @@ def _fetch_at(
     match source:
         case Source.LOCAL_THIS_WORKTREE:
             directory = _directory(repo)
-            return _in_worktree(checkouts.this_worktree(directory), path, file, directory)
+            return _in_worktree(worktrees.this_worktree(directory), path, file, directory)
         case Source.LOCAL_MAIN_WORKTREE:
             directory = _directory(repo)
-            return _in_worktree(checkouts.main_worktree(directory), path, file, directory)
+            return _in_worktree(worktrees.main_worktree(directory), path, file, directory)
         case Source.LOCAL_DEFAULT_BRANCH:
             return _on_default_branch(_directory(repo), path, file)
         case Source.REMOTE_DEFAULT_BRANCH:
@@ -441,7 +441,7 @@ def _on_host(remote: RemoteFiles, path: str) -> Text | Missing:
 def _ignored(directory: Path, file: str, used: str) -> Path | None:
     """This worktree's copy of file, at any of its locations, when it has one that differs from
     used."""
-    root = checkouts.this_worktree(directory)
+    root = worktrees.this_worktree(directory)
     if root is None:
         return None
     for path in _locations(file):
@@ -457,11 +457,11 @@ def _ignored(directory: Path, file: str, used: str) -> Path | None:
 def _worktrees(target: Target, directory: Path) -> tuple[Path, ...] | None:
     match target:
         case Target.THIS_WORKTREE:
-            return _one(checkouts.this_worktree(directory))
+            return _one(worktrees.this_worktree(directory))
         case Target.MAIN_WORKTREE:
-            return _one(checkouts.main_worktree(directory))
+            return _one(worktrees.main_worktree(directory))
         case Target.EVERY_WORKTREE:
-            return checkouts.every_worktree(directory)
+            return worktrees.every_worktree(directory)
         case _:
             assert_never(target)
 

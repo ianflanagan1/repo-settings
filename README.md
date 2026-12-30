@@ -118,7 +118,7 @@ for copy in repo_settings.write(
 
 `NewFile` is what a missing copy starts as: the version a new file is written in, and its schema's URL. A write checks each result against that version's `IntEnum`, the same one `read` takes. An `Assignment`'s table is a tuple of names from the top of the file: `("jira",)` for `[jira]`, `("jira", "fields")` for `[jira.fields]`, and `()` for the top of the file. `edit` makes the same change to a file's text without touching disk.
 
-`repo_settings.checkouts` has the lookups the sources and targets are built on: `this_worktree(directory)` and `main_worktree(directory)`, each the worktree's root, or `None` outside a repository or, for the main one, in a bare repository; and `every_worktree(directory)`, each worktree's root, the main one first.
+`repo_settings.worktrees` has the lookups the sources and targets are built on: `this_worktree(directory)` and `main_worktree(directory)`, each the worktree's root, or `None` outside a repository or, for the main one, in a bare repository; and `every_worktree(directory)`, each worktree's root, the main one first.
 
 Depend on it from another tool with:
 
