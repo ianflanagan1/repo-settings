@@ -21,7 +21,7 @@ tasks:
     desc: Use the committed git hooks, build .venv, and let direnv load the devbox environment
     cmds:
       # The pre-commit hook runs task pre-commit. Git reads a relative hooks path from the
-      # top of the working tree, so each pool slot runs its own copy of .githooks.
+      # top of the working tree, so each pool worktree runs its own copy of .githooks.
       - git config core.hooksPath .githooks
       - uv sync
       # A new task process, so that it finds the preset uv sync has just installed.

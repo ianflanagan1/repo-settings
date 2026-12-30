@@ -41,10 +41,9 @@ here are raised, followed by `uv lock` and `task setup`.
 Read JSON and TOML with msgspec, into `@final` frozen dataclasses: the type
 checker can't follow what `json` and `tomllib` return, and ruff reports them.
 
-Parallel agent sessions each work in a slot of the worktree pool
-(`task pool:start`; see `~/projects/go/pool-worktrees/README.md`), configured by
-`.config/pool-worktrees.toml`. A slot is at `~/pool-worktrees/cli/repo-settings/slot-NN`, so a
-path to anything outside the repository must not be relative. Each slot builds
-its own `.venv` from `uv.lock`.
+Parallel agent sessions each work in a pool worktree (see
+`~/projects/go/pool-worktrees/README.md`), so a path to anything outside the
+repository must not be relative. Each pool worktree builds its own `.venv` from
+`uv.lock`.
 
 @~/projects/go/pool-worktrees/AGENT.md
