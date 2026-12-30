@@ -24,7 +24,7 @@ A repository holds many copies of each file: one in each worktree, one on each b
 
 | Source | Reads | Read by |
 |---|---|---|
-| `LOCAL_THIS_WORKTREE` | the file on disk in the worktree you're in, so a branch can change it | jira-tools, product-map, repo-list and repo-fix; stack-worktrees, for the commands and environment that go with a worktree's code |
+| `LOCAL_THIS_WORKTREE` | the file on disk in the worktree you're in, so a branch can change it | jira-tools, product-map, repo-list and repo-fix |
 | `LOCAL_MAIN_WORKTREE` | the file on disk in the main worktree, whichever branch it has checked out | none yet |
 | `LOCAL_DEFAULT_BRANCH` | the file committed on the local default branch, without asking the remote | stack-worktrees, for the settings every worktree must agree on; repo-list and repo-fix, for the trunk's own mode |
 | `REMOTE_DEFAULT_BRANCH` | the file committed on the code host's default branch | dora-tools |
