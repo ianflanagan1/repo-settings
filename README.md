@@ -24,9 +24,9 @@ A repository holds many copies of each file: one in each worktree, one on each b
 
 | Source | Reads | Read by |
 |---|---|---|
-| `LOCAL_THIS_WORKTREE` | the file on disk in the worktree you're in, so a branch can change it | jira-tools, product-map, repo-list and repo-fix |
+| `LOCAL_THIS_WORKTREE` | the file on disk in the worktree you're in, so a branch can change it | jira-tools, product-map, repo-list and repo-fix; stack-worktrees, for the commands and environment that go with a worktree's code |
 | `LOCAL_MAIN_WORKTREE` | the file on disk in the main worktree, whichever branch it has checked out | none yet |
-| `LOCAL_DEFAULT_BRANCH` | the file committed on the local default branch, without asking the remote | stack-worktrees; repo-list and repo-fix, for the trunk's own mode |
+| `LOCAL_DEFAULT_BRANCH` | the file committed on the local default branch, without asking the remote | stack-worktrees, for the settings every worktree must agree on; repo-list and repo-fix, for the trunk's own mode |
 | `REMOTE_DEFAULT_BRANCH` | the file committed on the code host's default branch | dora-tools |
 
 `LOCAL_THIS_BRANCH` and `REMOTE_THIS_BRANCH` aren't there, since no tool needs them yet; there's no `REMOTE_*_WORKTREE`, since a code host has no worktree.
@@ -37,7 +37,7 @@ A tool picks the copy by whose decision the settings are. Where a branch may cha
 |---|---|---|
 | `ianf-tracker.toml` | [jira-tools](../jira-tools) | jira-tools and product-map, this worktree; dora-tools, the code host |
 | `ianf-product-map.toml` | [product-map](../product-map) | product-map, this worktree |
-| `stack-worktrees.toml` | [stack-worktrees](../stack-worktrees) | stack-worktrees, the default branch |
+| `stack-worktrees.toml` | [stack-worktrees](../stack-worktrees) | stack-worktrees, the default branch for the project's name, limit and base branch, and each worktree for its `[worktree]` table |
 | `ianf-repo-tools.toml` | [repo-tools](../repo-tools) | repo-list and repo-fix, each worktree, and the default branch for the trunk |
 | `ianf-dora.toml` | [dora-tools](../dora-tools) | dora-tools, the code host |
 
