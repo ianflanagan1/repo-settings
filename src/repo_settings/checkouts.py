@@ -1,6 +1,6 @@
-"""Which checkout of a repository a directory is in, and which is the repository's main one.
+"""Which worktree of a repository a directory is in, and which is the repository's main one.
 
-git answers both, so there's nothing to guess: None means there's no such checkout, because the
+git answers both, so there's nothing to guess: None means there's no such worktree, because the
 directory isn't in a repository or the repository is bare.
 """
 

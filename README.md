@@ -31,7 +31,7 @@ A repository holds many copies of each file: one in each worktree, one on each b
 
 `LOCAL_THIS_BRANCH` and `REMOTE_THIS_BRANCH` aren't there, since no tool needs them yet; there's no `REMOTE_*_WORKTREE`, since a code host has no worktree.
 
-A tool picks the copy by whose decision the settings are. Where a branch may change them and try them, it reads its own worktree. Where every checkout must agree, as on the names stack-worktrees hands out, it reads the default branch, which every new worktree starts from. Where they're the team's, read with no clone, as dora's are, it reads the code host.
+A tool picks the copy by whose decision the settings are. Where a branch may change them and try them, it reads its own worktree. Where every worktree must agree, as on the names stack-worktrees hands out, it reads the default branch, which every new worktree starts from. Where they're the team's, read with no clone, as dora's are, it reads the code host.
 
 | File | Owner | Read by, and from |
 |---|---|---|
@@ -144,4 +144,4 @@ Before each commit the hook runs `task pre-commit`: it applies ruff's fixes and 
 
 Tests are imported by path, so share test helpers through fixtures in `conftest.py`, not by importing it.
 
-To run parallel Claude Code sessions, each in its own worktree, start each with `task pool:start` from the repository root. That needs the pool-worktrees repository checked out at `~/projects/go/pool-worktrees`; the other tasks work without it.
+To run parallel Claude Code sessions, each in its own worktree, start each with `task pool:start` from the repository root. That needs the pool-worktrees repository cloned at `~/projects/go/pool-worktrees`; the other tasks work without it.
