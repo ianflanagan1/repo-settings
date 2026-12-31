@@ -37,7 +37,7 @@ A tool picks the copy by whose decision the settings are. Where a branch may cha
 |---|---|---|
 | `ianf-tracker.toml` | [jira-tools](../jira-tools) | jira-tools and product-map, this worktree; dora-tools, the code host |
 | `ianf-product-map.toml` | [product-map](../product-map) | product-map, this worktree |
-| `stack-worktrees.toml` | [stack-worktrees](../stack-worktrees) | stack-worktrees, the default branch for the project's name, limit and base branch, and each worktree for its `[worktree]` table |
+| `stack-worktrees.toml` | [stack-worktrees](../stack-worktrees) | stack-worktrees, the default branch for the project's hostname label, limit and base branch, and each worktree for its `[worktree]` and `[commands]` tables |
 | `ianf-repo-tools.toml` | [repo-tools](../repo-tools) | repo-list and repo-fix, each worktree, and the default branch for the trunk |
 | `ianf-dora.toml` | [dora-tools](../dora-tools) | dora-tools, the code host |
 
